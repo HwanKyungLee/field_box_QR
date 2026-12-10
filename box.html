@@ -17,8 +17,9 @@ const DICT = {"ratchet":["라쳇벨트 (화물 고정끈)","레버를 젖혀 끈
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const unb64 = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 async function load(){
-  const h = location.hash.slice(1); if (!h) { document.getElementById('no').textContent = '내용 없음'; document.getElementById('foot').textContent = '박스 라벨의 QR 로 열어야 내용이 보입니다.'; return; }
+  const h = new URLSearchParams(location.search).get('b') || location.hash.slice(1); if (!h) { document.getElementById('no').textContent = '내용 없음'; document.getElementById('foot').textContent = '박스 라벨의 QR 로 열어야 내용이 보입니다.'; return; }
   let raw = unb64(h.slice(1));
+  if (h[0] === 'z' && !window.DecompressionStream) throw new Error('old');
   if (h[0] === 'z') raw = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
   const b = JSON.parse(new TextDecoder().decode(raw));
   document.title = (b.no || '') + ' ' + (b.n || '박스 내용');
@@ -33,5 +34,5 @@ async function load(){
   document.getElementById('foot').textContent = (b.more ? '외 ' + b.more + '개는 점검표에서. ' : '') + (b.lab || '') + ' · 라벨 만든 날 ' + (b.d || '') + ' — 그 뒤에 바뀐 내용, 체크와 사진은 현장 점검표 짐 탭에서 보세요.';
 }
 document.getElementById('q').addEventListener('input', e => { const v = e.target.value.trim().toLowerCase(); document.querySelectorAll('#list li').forEach(li => { li.hidden = v && !li.dataset.s.includes(v); }); });
-load().catch(() => { document.getElementById('no').textContent = '읽지 못함'; document.getElementById('foot').textContent = '링크가 잘렸거나 손상됐습니다. 라벨 QR 을 다시 찍어 보세요.'; });
+load().catch(e => { document.getElementById('no').textContent = '읽지 못함'; document.getElementById('foot').textContent = e && e.message === 'old' ? '이 휴대폰 브라우저가 오래돼 압축된 목록을 못 엽니다. 브라우저(크롬·사파리)를 업데이트하거나 점검표에서 보세요.' : '링크가 잘렸거나 손상됐습니다. 라벨 QR 을 다시 찍어 보세요.'; });
 </script></body></html>

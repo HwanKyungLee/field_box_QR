@@ -52,11 +52,13 @@ async function load(){
   let raw = unb64(h.slice(1));
   if (h[0] === 'z') raw = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
   const b = JSON.parse(new TextDecoder().decode(raw));
+  const T = b.t === 'cyl' ? {w:'정보', ph:'찾기', ft:'라벨 만든 날 ' + (b.d || '') + ' · 지금 상태·위치·압력은 연구실 점검표 가스 탭에 있습니다.'} : b.m === '연구실 자리' ? {w:'품목', ph:'이 자리에서 찾기', ft:'라벨 만든 날 ' + (b.d || '') + ' 기준 · 지금 들어 있는 것은 연구실 점검표 배치도에서.'} : null;
+  if (T) { $('q').placeholder = T.ph; if (b.t === 'cyl') $('q').hidden = true; }
   document.title = (b.no || '') + ' ' + (b.n || '박스 내용');
   $('lab').textContent = b.lab || 'ATMOS LAB';
   $('no').textContent = b.no || '?'; $('n').textContent = b.n || '';
   const cnt = b.it.length + (b.more || 0);
-  $('facts').innerHTML = [b.m, b.i, cnt + '개 품목', b.kg ? b.kg + ' kg' : '', b.sz].filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join('');
+  $('facts').innerHTML = [b.m, b.i, b.t === 'cyl' ? '' : cnt + '개 품목', b.kg ? b.kg + ' kg' : '', b.sz].filter(Boolean).map(x => '<span>' + esc(x) + '</span>').join('');
   if (b.dg) $('dg').innerHTML = '<div class="dg">⚠ 위험물 · ' + esc(b.dg) + '</div>';
   if (b.bn) $('bn').innerHTML = '<div class="bn">' + esc(b.bn) + '</div>';
   const kinds = {}; b.it.forEach(r => { if (r[3] && DICT[r[3]]) kinds[r[3]] = (kinds[r[3]] || 0) + 1; });
@@ -71,7 +73,7 @@ async function load(){
       + (note ? '<div class="note">' + esc(note) + '</div>' : '')
       + (d ? '<details><summary>' + esc(d[0]) + ' — 이게 뭐예요?</summary><p>' + esc(d[1]) + '</p></details>' : '') + '</div>'
       + (q ? '<span class="q">' + esc(q) + '</span>' : '') + '</div></li>'; }).join('');
-  $('foot').textContent = (b.more ? '외 ' + b.more + '개는 점검표에서 보세요. ' : '') + '라벨 만든 날 ' + (b.d || '') + ' · 그 뒤에 바뀐 내용, 체크와 사진은 현장 점검표 짐 탭에 있습니다.';
+  $('foot').textContent = (b.more ? '외 ' + b.more + '개는 점검표에서 보세요. ' : '') + (T ? T.ft : '라벨 만든 날 ' + (b.d || '') + ' · 그 뒤에 바뀐 내용, 체크와 사진은 현장 점검표 짐 탭에 있습니다.');
 }
 $('q').addEventListener('input', filter);
 $('kinds').addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (!t) return; kind = t.dataset.k; document.querySelectorAll('#kinds button').forEach(x => x.classList.toggle('on', x === t)); filter(); });
